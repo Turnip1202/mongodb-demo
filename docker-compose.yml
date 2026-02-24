@@ -1,0 +1,65 @@
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: mongodb-demo-server
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  mongo-express:
+    image: mongo-express:latest
+    container_name: mongodb-demo-ui
+    restart: always
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: admin
+      ME_CONFIG_MONGODB_ADMINPASSWORD: password123
+      ME_CONFIG_MONGODB_URL: mongodb://admin:password123@mongodb:27017/
+      ME_CONFIG_BASICAUTH_USERNAME: user
+      ME_CONFIG_BASICAUTH_PASSWORD: pass
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mongodb
+
+  django-api:
+    build:
+      context: ./python-demo
+      dockerfile: Dockerfile
+    container_name: django-mongodb-api
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGO_URI=mongodb://admin:password123@mongodb:27017/
+    depends_on:
+      - mongodb
+
+  elysia-api:
+    build:
+      context: ./bun-demo
+      dockerfile: Dockerfile
+    container_name: elysia-mongodb-api
+    ports:
+      - "13000:13000"
+    environment:
+      - MONGO_URI=mongodb://admin:password123@mongodb:27017/
+    depends_on:
+      - mongodb
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mongodb-demo-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - django-api
+      - elysia-api
+
+volumes:
+  mongodb_data:
